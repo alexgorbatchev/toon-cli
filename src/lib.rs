@@ -119,12 +119,15 @@ pub fn convert(input: &str) -> Result<String> {
 
 fn perform(
     matches: &cli_command_kit::clap::ArgMatches,
+    root: &Command,
     options: &HelpOptions,
     reader: &mut impl Read,
     terminal: bool,
     output: &mut impl Write,
 ) -> Result<()> {
-    if cli_command_kit::write_skill(&command(), matches, options, output)? {
+    if cli_command_kit::write_completion(root, matches, output)?
+        || cli_command_kit::write_skill(root, matches, options, output)?
+    {
         return Ok(());
     }
     if matches.get_flag("version") {
@@ -156,10 +159,10 @@ pub fn entry(
     mode: Mode,
 ) -> u8 {
     let options = help_options();
-    let root =
+    let mut root =
         cli_command_kit::setup(command(), mode, &options).expect("valid static command tree");
-    let result = match root.try_get_matches_from(args) {
-        Ok(matches) => perform(&matches, &options, reader, terminal, output),
+    let result = match root.try_get_matches_from_mut(args) {
+        Ok(matches) => perform(&matches, &root, &options, reader, terminal, output),
         Err(error) if !error.use_stderr() => output
             .write_all(error.to_string().as_bytes())
             .map_err(Into::into),
