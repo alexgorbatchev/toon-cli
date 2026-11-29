@@ -273,7 +273,7 @@ fn native_executable_converts_pipes_and_reports_once() {
     assert_eq!(String::from_utf8(result.stderr).unwrap().lines().count(), 1);
 }
 
-const INSTALL_TEXT: &str = "Install the toon skill using the Skills CLI:\n\n  npx skills add alexgorbatchev/toon-cli --skill toon\n\nSkill:\n\n  https://github.com/alexgorbatchev/toon-cli/tree/main/skills/toon\n";
+const INSTALL_TEXT: &str = "Install the toon skill using the Skills CLI:\n\n  npx skills add alexgorbatchev/toon-cli-rust --skill toon\n\nSkill:\n\n  https://github.com/alexgorbatchev/toon-cli-rust/tree/main/skills/toon\n";
 
 #[test]
 fn shared_cli_commands_expose_completion_and_skill_install() {
