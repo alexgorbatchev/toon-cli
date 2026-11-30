@@ -1,3 +1,12 @@
+default:
+    @just --list
+
+# Prepare development dependencies
+setup:
+    rustup component add clippy rustfmt llvm-tools-preview
+    command -v cargo-llvm-cov >/dev/null || cargo install --locked cargo-llvm-cov
+    cargo fetch --locked
+
 run *args:
     cargo run --bin toon -- {{args}}
 
@@ -9,11 +18,14 @@ build:
     mkdir -p bin
     cp target/release/toon bin/toon
 
+fmt:
+    cargo fmt
+
 test:
     cargo test --all-targets
 
 lint:
-    rustfmt --check --edition 2024 --config skip_children=true src/lib.rs src/main.rs tests/behavior.rs
+    cargo fmt -- --check
     cargo clippy --all-targets -- -D warnings
 
 coverage:
