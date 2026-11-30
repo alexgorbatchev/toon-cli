@@ -14,7 +14,9 @@
 
 # How it Really Works
 
-- Input is UTF-8, with one optional leading BOM. The whole document is held in memory.
+- Input is UTF-8, with one optional leading BOM. The whole document is held in memory. Ill-formed bytes and unpaired surrogate escapes inside strings become U+FFFD.
+- Output follows TOON 4.1. Releases before 1.1.0 wrote the TOON 2.x layout, which current decoders reject or misread for nested lists, empty objects in lists, and arrays under an empty key.
+- Consecutive values need a delimiter: `{}{}` and `1 2` are two values, `01` and `truefalse` are errors. Nesting deeper than 512 arrays or 256 objects (an object counts twice) is an error.
 - Object keys retain their input order. Duplicate keys return an error, including escaped spellings of the same key.
 - Integers outside ±9007199254740991 become quoted decimal strings. Decimal and exponent values use binary64 precision; numeric overflow becomes the original quoted numeric string.
 - JSONC accepts comments and trailing commas in a single document. Other JSON5 syntax returns an error.
@@ -23,7 +25,7 @@
 
 # Installation
 
-Rust release binaries are unpublished. Contributor commands are in [AGENTS.md](AGENTS.md). The canonical [source repository](https://github.com/alexgorbatchev/toon-cli) and skill pointer do not establish publication of this Rust implementation.
+Download the archive for your platform from [GitHub Releases](https://github.com/alexgorbatchev/toon-cli/releases) and put the `toon` executable on `PATH`. Releases cover Linux, macOS, and Windows on amd64 and arm64. Contributor commands are in [AGENTS.md](AGENTS.md). The last Go revision is on the `go-legacy` branch.
 
 # Quick Start
 

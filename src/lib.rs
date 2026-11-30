@@ -26,7 +26,7 @@ pub fn command() -> Command {
 pub fn help_options() -> HelpOptions {
     HelpOptions {
         skill: Some(
-            cli_command_kit::SkillSource::new("alexgorbatchev/toon-cli-rust", "main")
+            cli_command_kit::SkillSource::new("alexgorbatchev/toon-cli", "main")
                 .expect("the fixed skill source names a GitHub repository"),
         ),
         ..HelpOptions::default()
@@ -91,12 +91,81 @@ fn document(text: &str, jsonc: bool) -> Result<Value> {
     normalize(parsed.value.context("input is empty")?)
 }
 
+/// Decode UTF-8, replacing every ill-formed byte with U+FFFD.
+fn decode(input: &[u8]) -> String {
+    let mut text = String::with_capacity(input.len());
+    for chunk in input.utf8_chunks() {
+        text.push_str(chunk.valid());
+        text.extend(chunk.invalid().iter().map(|_| char::REPLACEMENT_CHARACTER));
+    }
+    text
+}
+
+/// Parse a `\uXXXX` escape at the start of `text`.
+fn unicode_escape(text: &str) -> Option<u16> {
+    let digits = text.strip_prefix("\\u")?.get(..4)?;
+    if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    u16::from_str_radix(digits, 16).ok()
+}
+
+/// Reject characters that jsonc-parser tolerates but JSON and JSONC do not, and
+/// replace unpaired surrogate escapes, which have no UTF-8 form, with U+FFFD.
+fn normalize_lexemes(text: &str) -> Result<String> {
+    let mut output = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut in_string = false;
+    while let Some(current) = rest.chars().next() {
+        let mut length = current.len_utf8();
+        let mut replacement = None;
+        if in_string {
+            match current {
+                '"' => in_string = false,
+                '\\' => match unicode_escape(rest) {
+                    Some(0xd800..=0xdbff)
+                        if matches!(
+                            rest.get(6..).and_then(unicode_escape),
+                            Some(0xdc00..=0xdfff)
+                        ) =>
+                    {
+                        length = 12;
+                    }
+                    Some(0xd800..=0xdfff) => {
+                        length = 6;
+                        replacement = Some("\\ufffd");
+                    }
+                    _ => length += rest[1..].chars().next().map_or(0, char::len_utf8),
+                },
+                '\u{0}'..='\u{1f}' => bail!("unescaped control character {current:?} in string"),
+                _ => {}
+            }
+        } else if rest.starts_with("//") {
+            length = rest.find(['\n', '\r']).unwrap_or(rest.len());
+        } else if let Some(body) = rest.strip_prefix("/*") {
+            length = body.find("*/").map_or(rest.len(), |end| end + 4);
+        } else {
+            match current {
+                '"' => in_string = true,
+                ' ' | '\t' | '\r' | '\n' => {}
+                _ if current.is_ascii_graphic() => {}
+                _ => bail!("unexpected character {current:?} outside a string"),
+            }
+        }
+        output.push_str(replacement.unwrap_or(&rest[..length]));
+        rest = &rest[length..];
+    }
+    Ok(output)
+}
+
 /// Convert ordered JSON values to native TOON; JSONC accepts one document.
 pub fn convert(input: &str) -> Result<String> {
     let text = input.strip_prefix('\u{feff}').unwrap_or(input).trim();
     if text.is_empty() {
         bail!("input is empty");
     }
+    let text = normalize_lexemes(text).context("parse input")?;
+    let text = text.as_str();
     let stream = serde_json::Deserializer::from_str(text)
         .into_iter::<Box<RawValue>>()
         .collect::<serde_json::Result<Vec<_>>>();
@@ -137,9 +206,9 @@ fn perform(
     if terminal {
         bail!("no input detected on stdin; pipe JSON, JSONC, or NDJSON");
     }
-    let mut input = String::new();
-    reader.read_to_string(&mut input).context("read stdin")?;
-    let encoded = convert(&input)?;
+    let mut input = Vec::new();
+    reader.read_to_end(&mut input).context("read stdin")?;
+    let encoded = convert(&decode(&input))?;
     output
         .write_all(encoded.as_bytes())
         .context("write output")?;
