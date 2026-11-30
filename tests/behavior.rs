@@ -261,7 +261,11 @@ fn native_help_skill_and_raw_version_work_without_input() {
     for mode in [Mode::Human, Mode::Agent] {
         assert_eq!(
             invoke(&["toon", "--version"], b"", true, mode),
-            (0, b"1.1.0\n".to_vec(), String::new())
+            (
+                0,
+                concat!(env!("CARGO_PKG_VERSION"), "\n").into(),
+                String::new()
+            )
         );
         assert_eq!(
             invoke(&["toon", "skill"], b"", true, mode).1,

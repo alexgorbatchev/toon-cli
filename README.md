@@ -15,7 +15,7 @@
 # How it Really Works
 
 - Input is UTF-8, with one optional leading BOM. The whole document is held in memory. Ill-formed bytes and unpaired surrogate escapes inside strings become U+FFFD.
-- Output follows TOON 4.1. Releases before 1.1.0 wrote the TOON 2.x layout, which current decoders reject or misread for nested lists, empty objects in lists, and arrays under an empty key.
+- Output follows TOON 4.1. Releases before 2.0.0 wrote the TOON 2.x layout, which current decoders reject or misread for nested lists, empty objects in lists, and arrays under an empty key.
 - Consecutive values need a delimiter: `{}{}` and `1 2` are two values, `01` and `truefalse` are errors. Nesting deeper than 512 arrays or 256 objects (an object counts twice) is an error.
 - Object keys retain their input order. Duplicate keys return an error, including escaped spellings of the same key.
 - Integers outside ±9007199254740991 become quoted decimal strings. Decimal and exponent values use binary64 precision; numeric overflow becomes the original quoted numeric string.
