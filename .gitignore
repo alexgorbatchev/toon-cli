@@ -1,5 +1,7 @@
-.tmp/
-.workspaces/
-dist/
-coverage.out
-/toon
+/target/
+/bin/
+/.tmp/
+/.cache/
+/.state/
+/.codegraph/
+/.pi-subagents/

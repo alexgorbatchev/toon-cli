@@ -1,37 +1,34 @@
 default:
     @just --list
 
-run:
-    if [ -t 0 ]; then go run ./cmd/toon --help; else go run ./cmd/toon; fi
+# Prepare development dependencies
+setup:
+    rustup component add clippy rustfmt llvm-tools-preview
+    command -v cargo-llvm-cov >/dev/null || cargo install --locked cargo-llvm-cov
+    cargo fetch --locked
 
-help:
-    go run ./cmd/toon --help
+run *args:
+    cargo run --bin toon -- {{args}}
 
-version:
-    go run ./cmd/toon --version
-
-test:
-    go test ./...
-
-test-focused:
-    go test ./internal/input ./internal/cli
-
-vet:
-    go vet ./...
-
-lint:
-    golangci-lint run
+run-ai *args:
+    AGENT=1 cargo run --bin toon -- {{args}}
 
 build:
-    go build ./...
+    cargo build --release --bin toon
+    mkdir -p bin
+    cp target/release/toon bin/toon
 
-verify:
-    go mod tidy -diff
-    go build ./...
-    go vet ./...
-    go test -race ./...
-    golangci-lint run
+fmt:
+    cargo fmt
 
-# Download project dependencies for local development
-setup:
-    go mod download
+test:
+    cargo test --all-targets
+
+lint:
+    cargo fmt -- --check
+    cargo clippy --all-targets -- -D warnings
+
+coverage:
+    cargo llvm-cov --all-targets --fail-under-lines 90
+
+check: lint test coverage
