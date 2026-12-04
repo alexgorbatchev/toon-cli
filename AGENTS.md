@@ -28,5 +28,5 @@ Independent stdin-only Rust JSON, JSONC, and NDJSON to TOON converter. The last 
 - Run `normalize_lexemes` before jsonc-parser: it rejects raw control characters in strings and non-JSON whitespace, which jsonc-parser accepts, and replaces unpaired surrogate escapes, which it rejects.
 - Keep conversion stdin-only. Native clap handles all arguments and shared cli-command-kit handles help, skill pointers, and agent mode. Report errors once at `entry` and return output-write failures.
 - Update `skills/toon/SKILL.md` and its `last_modified` whenever commands, arguments, flags, defaults, accepted formats, environment variables, output, or side effects change. Verify coverage against live command metadata.
-- Runtime-result changes require behavioral test-file changes and at least 90% line coverage; scripts are excluded. Prove tests with disabled behavior, restore it, and rerun the gate.
+- For executable behavior changes, add or update meaningful behavioral tests and apply the coverage scope and metrics in the `programming` skill. Prove tests with disabled behavior, restore it, and rerun the gate.
 - Keep temporary evidence under `.tmp/`; scope formatters to this project. Keep progress outside agent instructions.
